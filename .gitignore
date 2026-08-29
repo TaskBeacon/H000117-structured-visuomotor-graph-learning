@@ -1,4 +1,5 @@
-outputs/
+/outputs/*
+!/outputs/.gitkeep
 dist/
 node_modules/
 *.log
