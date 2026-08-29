@@ -1,0 +1,18 @@
+id: H000117
+slug: structured-visuomotor-graph-learning
+title: Structured Visuomotor Graph Learning
+acquisition: behavior
+variant: html
+license: MIT
+language: Chinese
+canonical: false
+cognitive_domain: [visuomotor-learning, structured-memory, action-selection]
+maturity: smoke_tested
+version: {release_tag: v0.1.0}
+contracts: {taps: v0.2.0}
+runtime: {profile: web}
+evidence:
+  - https://doi.org/10.1038/s41562-025-02217-2
+  - https://pmc.ncbi.nlm.nih.gov/articles/PMC12418510/
+  - https://github.com/jetrach/StructuredActionPrepVMDM
+maintainer: [TaskBeacon]
