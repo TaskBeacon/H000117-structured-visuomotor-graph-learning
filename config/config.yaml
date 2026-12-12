@@ -22,21 +22,21 @@ task:
   voice_enabled: false
   seed_mode: same_within_sub
   overall_seed: 117117
-  total_blocks: 4
-  total_trials: 104
-  trial_per_block: 26
+  total_blocks: 7
+  total_trials: 717
+  trial_per_block: 103
   conditions: [red_square_dots, red_square_stripes, purple_square_dots, purple_square_stripes, red_circle_dots, red_circle_stripes, purple_circle_dots, purple_circle_stripes]
   condition_weights: {red_square_dots: 1, red_square_stripes: 1, purple_square_dots: 1, purple_square_stripes: 1, red_circle_dots: 1, red_circle_stripes: 1, purple_circle_dots: 1, purple_circle_stripes: 1}
   response_keys: [a, s, d, f, h, j, k, l]
   key_list: [space, a, s, d, f, h, j, k, l]
   continue_key: space
   default_mapping_structure: structured
-  motor_pair_repetitions: 1
-  motor_warmup_trials: 1
+  motor_pair_repetitions: 4
+  motor_warmup_trials: 5
   motor_max_attempts: 8
-  practice_trial_count: 6
-  learning_block_count: 2
-  learning_trials_per_block: 16
+  practice_trial_count: 15
+  learning_block_count: 5
+  learning_trials_per_block: 88
   structured_mapping: {purple_square_dots: a, purple_square_stripes: s, red_square_dots: d, red_square_stripes: f, purple_circle_dots: h, purple_circle_stripes: j, red_circle_dots: k, red_circle_stripes: l}
   unstructured_mapping: {red_square_dots: a, purple_circle_stripes: s, purple_square_stripes: d, red_circle_dots: f, red_square_stripes: h, purple_square_dots: j, purple_circle_dots: k, red_circle_stripes: l}
   practice_mapping: {practice_cat: h, practice_frog: j, practice_panda: k}
@@ -56,7 +56,7 @@ timing: {motor_response_window_s: 3600.0, motor_white_interval_s: 0.10, practice
 stimuli:
   instruction_text: {type: text, font: SimHei, text: "视觉—动作映射学习\n\n本任务包含三个部分：按位置反应、简化练习和正式学习。\n请把左手四指放在 A/S/D/F 键，右手四指放在 H/J/K/L 键。\n\n正式学习中，每个图形始终对应唯一按键。请利用每次反馈逐步学会全部对应关系。\n实验不会提示图形之间是否存在规律。\n\n按空格键继续。", color: white, height: 29, wrapWidth: 1040, pos: [0, 0]}
   motor_instruction_text: {type: text, font: SimHei, text: "第一部分：按位置反应\n\n屏幕上会出现八个方框，它们从左到右对应 A/S/D/F/H/J/K/L。\n当某个方框变绿时，请按下同一位置的键。\n只有按对后才会进入下一次。\n\n请将八根手指放在对应键上，按空格键开始。", color: white, height: 30, wrapWidth: 1040, pos: [0, 0]}
-  practice_instruction_text: {type: text, font: SimHei, text: "第二部分：简化练习\n\n每次会出现一个表情图案，请猜它对应 H、J 或 K 中的哪一个键。\n作答后会立即显示正确或错误；本阶段不限作答时间。\n\nWeb 预览包含 6 次练习。按空格键开始。", color: white, height: 30, wrapWidth: 1040, pos: [0, 0]}
+  practice_instruction_text: {type: text, font: SimHei, text: "第二部分：简化练习\n\n每次会出现一个表情图案，请猜它对应 H、J 或 K 中的哪一个键。\n作答后会立即显示正确或错误；本阶段不限作答时间。\n\n按空格键开始练习。", color: white, height: 30, wrapWidth: 1040, pos: [0, 0]}
   preview_title_text: {type: text, font: SimHei, text: "第三部分将使用下面八种图形。请观察它们；此处不显示按键答案。\n\n按空格键继续。", color: white, height: 27, wrapWidth: 1040, pos: [0, 295]}
   learning_instruction_text: {type: text, font: SimHei, text: "第三部分：正式学习\n\n每次只出现一个图形。请在 2.5 秒内按 A/S/D/F/H/J/K/L 中你认为正确的键。\n每个图形的正确按键始终不变。请根据反馈学习并尽量提高准确率。\n\n按空格键开始。", color: white, height: 30, wrapWidth: 1040, pos: [0, 0]}
   block_break_text: {type: text, font: SimHei, text: "学习区组 {block_num} / {total_blocks} 完成\n\n本区组正确率：{accuracy:.1%}\n\n可以短暂休息。准备好后按空格键继续。", color: white, height: 31, wrapWidth: 960, pos: [0, 0]}

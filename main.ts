@@ -1,21 +1,38 @@
+import configText from "./config/config.yaml?raw";
 import {
-  StimBank, SubInfo, TaskSettings, TrialBuilder, mountTaskApp, next_trial_id,
+  BlockUnit, StimBank, SubInfo, TaskSettings, TrialBuilder, mountTaskApp, next_trial_id,
   parsePsyflowConfig, reset_trial_counter, set_trial_context,
   type CompiledTrial, type ReducedTrialRow, type RuntimeView, type StimSpec, type TrialSnapshot
 } from "psyflow-web";
 import { runTrial } from "./src/run_trial";
 import {
-  buildBalancedLabels, buildPairwiseMotorSequence, buildPracticeSequence,
+  subjectSeed, validateProtocol, buildPairwiseMotorSequence, buildPracticeSequence,
   enrichLearningConditions, resolveMapping, summarizeLearning,
   type SettingsView, type TrialSpec
 } from "./src/utils";
 
 const TASK_ID = "H000117-structured-visuomotor-graph-learning";
 
-async function loadConfig() {
-  const response = await fetch(new URL("./config/config.yaml", import.meta.url));
-  if (!response.ok) throw new Error(`Failed to load config: ${response.status} ${response.statusText}`);
-  return parsePsyflowConfig(await response.text(), import.meta.url);
+export function loadConfig() {
+  const parsed = parsePsyflowConfig(configText);
+  const images: Record<string, URL> = {
+    purple_circle_dots: new URL("./assets/purple_circle_dots.png", import.meta.url),
+    purple_circle_stripes: new URL("./assets/purple_circle_stripes.png", import.meta.url),
+    purple_square_dots: new URL("./assets/purple_square_dots.png", import.meta.url),
+    purple_square_stripes: new URL("./assets/purple_square_stripes.png", import.meta.url),
+    red_circle_dots: new URL("./assets/red_circle_dots.png", import.meta.url),
+    red_circle_stripes: new URL("./assets/red_circle_stripes.png", import.meta.url),
+    red_square_dots: new URL("./assets/red_square_dots.png", import.meta.url),
+    red_square_stripes: new URL("./assets/red_square_stripes.png", import.meta.url)
+  };
+  for (const [id, url] of Object.entries(images)) {
+    for (const suffix of ["", "_preview"]) {
+      const stim = parsed.stim_config[id + suffix];
+      if (stim.type !== "image" || stim.image !== `assets/${id}.png`) throw new Error("Wrong stimulus path");
+      stim.image = url.href;
+    }
+  }
+  return parsed;
 }
 
 function triggerMap(settings: SettingsView): Record<string, number> {
@@ -50,12 +67,23 @@ function compileTrial(settings: SettingsView, stimBank: StimBank, spec: TrialSpe
   return trial.build();
 }
 
-export function buildTrials(settings: SettingsView, stimBank: StimBank, subjectData: Record<string, string | number>) {
+export async function buildTrials(source: SettingsView, stimBank: StimBank, subjectData: Record<string, string | number>) {
+  validateProtocol(source);
+  const demo = source.preview_mode === "demo";
+  const subjectId = String(subjectData.subject_id);
+  const seed = demo ? 117117 : await subjectSeed(subjectId);
+  const settings = TaskSettings.from_dict({ ...source, subject_id: subjectId, overall_seed: seed,
+    run_mode: demo ? "demo" : "human", synthetic_fixture: demo,
+    ...(demo ? {total_trials: 19, total_blocks: 3, trial_per_block: 7, trials_per_block: 7,
+      practice_trial_count: 3, learning_block_count: 1, learning_trials_per_block: 8, motor_white_interval_s: 0.25} : {})
+  }) as SettingsView & TaskSettings;
+  settings.set_block_seed(seed);
+  for (let i = 2; i < settings.total_blocks; i++) settings.block_seed[i] = seed + i;
   reset_trial_counter();
   const triggers = triggerMap(settings);
   const mappingStructure = String(subjectData.mapping_structure ?? settings.default_mapping_structure ?? "structured") as "structured" | "unstructured";
   const mapping = resolveMapping(settings, mappingStructure);
-  const seed = Number(settings.overall_seed);
+  settings.mapping_structure = mappingStructure;
   const trials: CompiledTrial[] = [];
   let trialIndex = 0;
   trials.push(
@@ -64,14 +92,18 @@ export function buildTrials(settings: SettingsView, stimBank: StimBank, subjectD
     waitScreen(stimBank, "motor_instruction", ["motor_instruction_text"], trialIndex++, triggers.motor_instruction_onset),
     signalTrial("motor_block_start", triggers.motor_block_start, trialIndex++)
   );
-  buildPairwiseMotorSequence(settings.response_keys, Number(settings.motor_pair_repetitions), Number(settings.motor_warmup_trials), seed)
-    .forEach((spec) => trials.push(compileTrial(settings, stimBank, spec, "motor_baseline", 0, trialIndex++)));
+  const motor: TrialSpec[] = demo ? settings.response_keys.map((key, i) => ({
+    phase: "motor_baseline", condition_id: "motor_" + key, target_key: key, correct_key: key,
+    serial_position: i + 1, target_position: i + 1, is_warmup: false
+  })) : buildPairwiseMotorSequence(settings.response_keys, Number(settings.motor_pair_repetitions),
+    Number(settings.motor_warmup_trials), Number(settings.block_seed[0]));
+  motor.forEach((spec) => trials.push(compileTrial(settings, stimBank, spec, "motor_baseline", 0, trialIndex++)));
   trials.push(
     signalTrial("motor_block_end", triggers.motor_block_end, trialIndex++),
     waitScreen(stimBank, "practice_instruction", ["practice_instruction_text"], trialIndex++, triggers.practice_instruction_onset),
     signalTrial("practice_block_start", triggers.practice_block_start, trialIndex++)
   );
-  buildPracticeSequence(settings.practice_mapping, Number(settings.practice_trial_count), seed + 1)
+  buildPracticeSequence(settings.practice_mapping, Number(settings.practice_trial_count), Number(settings.block_seed[1]))
     .forEach((spec) => trials.push(compileTrial(settings, stimBank, spec, "simplified_practice", 1, trialIndex++)));
   trials.push(
     signalTrial("practice_block_end", triggers.practice_block_end, trialIndex++),
@@ -84,7 +116,8 @@ export function buildTrials(settings: SettingsView, stimBank: StimBank, subjectD
   for (let blockIndex = 0; blockIndex < blockCount; blockIndex += 1) {
     const blockId = `learning_${String(blockIndex + 1).padStart(2, "0")}`;
     trials.push(signalTrial(`${blockId}_start`, triggers.learning_block_start, trialIndex++));
-    const labels = buildBalancedLabels(settings.conditions, Number(settings.learning_trials_per_block), seed + blockIndex + 2);
+    const labels = new BlockUnit({settings, block_id: blockId, block_idx: blockIndex + 2,
+      n_trials: Number(settings.learning_trials_per_block)}).generate_conditions({}).conditions;
     const enriched = enrichLearningConditions(labels, mapping, settings.stimulus_features, mappingStructure, previous);
     previous = enriched.previous;
     enriched.rows.forEach((spec) => trials.push(compileTrial(settings, stimBank, spec, blockId, blockIndex + 2, trialIndex++)));
@@ -110,7 +143,7 @@ export async function main(root: HTMLElement) {
   const stimBank = new StimBank(parsed.stim_config);
   return mountTaskApp({
     root, task_id: TASK_ID, task_name: "Structured Visuomotor Graph Learning",
-    task_description: "Browser companion for canonical T000117, preserving motor baseline, simplified practice, structured versus hierarchy-breaking mappings, feedback, and transition annotations at preview length.",
+    task_description: "Browser companion for canonical T000117, preserving motor baseline, simplified practice, structured versus hierarchy-breaking mappings, feedback, and transition annotations at research length or in a short demo.",
     settings, subInfo: new SubInfo(parsed.subform_config), stimBank,
     buildTrials: (subjectData) => buildTrials(settings, stimBank, subjectData)
   });

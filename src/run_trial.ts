@@ -1,4 +1,5 @@
 import { set_trial_context, type StimBank, type TrialBuilder, type TrialSnapshot } from "psyflow-web";
+import { validLatency } from "./utils";
 import type { SettingsView, TrialSpec } from "./utils";
 
 function triggerMap(settings: SettingsView): Record<string, number> {
@@ -23,8 +24,14 @@ export function runTrial(
   const correctKey = condition.correct_key.toLowerCase();
   const taskFactors = { ...condition, block_idx: blockIdx };
   trial.setTrialState("phase", phase);
+  trial.setTrialState("subject_id", settings.subject_id);
+  trial.setTrialState("run_mode", settings.run_mode);
+  trial.setTrialState("synthetic_fixture", settings.synthetic_fixture);
+  trial.setTrialState("schedule_seed", (settings.block_seed as number[])[blockIdx]);
+  trial.setTrialState("block_idx", blockIdx);
+  trial.setTrialState("is_warmup", condition.is_warmup ?? null);
   trial.setTrialState("condition_id", condition.condition_id);
-  trial.setTrialState("mapping_structure", condition.mapping_structure ?? "n/a");
+  trial.setTrialState("mapping_structure", condition.mapping_structure ?? settings.mapping_structure);
 
   if (phase === "motor_baseline") {
     const maxAttempts = Number(settings.motor_max_attempts ?? 8);
@@ -35,7 +42,7 @@ export function runTrial(
       const unit = trial.unit(label).addStim(
         ...Array.from({ length: 8 }, (_, index) => stimBank.get(`motor_box_${index + 1}`)),
         stimBank.get(`motor_target_${condition.target_position}`)
-      ).when((snapshot) => attempt === 0 || attemptLabels.slice(0, -1).every((prior) => unitResponse(snapshot, prior) !== correctKey));
+      ).when((snapshot) => attempt === 0 || attemptLabels.slice(0, attempt).every((prior) => unitResponse(snapshot, prior) !== correctKey));
       set_trial_context(unit, {
         trial_id: trial.trial_id, phase: "motor_response", deadline_s: Number(settings.motor_response_window_s),
         valid_keys: responseKeys, block_id: blockId, condition_id: condition.condition_id,
@@ -59,14 +66,15 @@ export function runTrial(
     white.show({ duration: Number(settings.motor_white_interval_s), onset_trigger: triggers.motor_white_interval }).to_dict();
     trial.finalize((snapshot, _runtime, helpers) => {
       const attempts = attemptLabels.map((label) => ({ label, response: unitResponse(snapshot, label), rt: snapshot.units[label]?.rt }))
-        .filter((item) => item.response);
+        .filter((item) => snapshot.units[item.label] != null);
       const last = attempts[attempts.length - 1];
       helpers.setTrialState("stimulus_id", null);
       helpers.setTrialState("correct_key", correctKey);
       helpers.setTrialState("response_key", last?.response ?? "");
-      helpers.setTrialState("response_rt_s", typeof attempts[0]?.rt === "number" ? attempts[0].rt : null);
+      helpers.setTrialState("response_rt_s", attempts[0]?.response ? validLatency(attempts[0].rt, Number(settings.motor_response_window_s)) : null);
       helpers.setTrialState("response_correct", last?.response === correctKey);
-      helpers.setTrialState("timed_out", !last);
+      helpers.setTrialState("timed_out", !last?.response);
+      helpers.setTrialState("motor_attempts_exhausted", last?.response !== correctKey);
       helpers.setTrialState("first_response_correct", attempts[0]?.response === correctKey);
       helpers.setTrialState("attempt_count", attempts.length);
     });
@@ -110,7 +118,7 @@ export function runTrial(
     helpers.setTrialState("stimulus_id", stimulusId);
     helpers.setTrialState("correct_key", correctKey);
     helpers.setTrialState("response_key", key);
-    helpers.setTrialState("response_rt_s", typeof rt === "number" ? rt : null);
+    helpers.setTrialState("response_rt_s", key ? validLatency(rt, duration) : null);
     helpers.setTrialState("response_correct", key === correctKey);
     helpers.setTrialState("timed_out", !key);
     helpers.setTrialState("first_response_correct", key ? key === correctKey : null);

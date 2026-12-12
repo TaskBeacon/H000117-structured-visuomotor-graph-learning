@@ -13,16 +13,15 @@ Participants first complete an eight-key positional motor baseline, then learn t
 ## Canonical alignment
 
 - The eight learning stimuli, structured and structure-breaking mappings, valid keys, 2.5-second learning deadline, and 750-ms feedback are exact copies of T000117.
-- The positional baseline retains all 64 ordered key transitions once in the Web preview; Python uses four repetitions.
-- Practice and learning retain balanced stimulus scheduling at preview length.
-- Transition fields (`previous_stimulus_id`, feature changes, and graph distance 0/2/4/6) retain the same meaning.
-- Every behavioral trial exports one reduced row; lifecycle screens remain raw-only.
-
-The browser preview contains 104 behavioral rows: 66 motor-baseline, 6 practice, and 32 learning trials. The canonical Python experiment contains 717 rows. See [`transfer_node.md`](transfer_node.md) for the explicit boundary and one static-runtime retry safeguard.
+- Research sessions use five warmups and all 64 directed key transitions four times. The resulting 262 motor trials precede 15 practice trials and five blocks of 88 learning trials.
+- With HTTPS or localhost, the browser uses Web Crypto to reproduce PsyFlow’s participant seed, then PythonRandom and BlockUnit to schedule each phase. Formal ID 999 still gives 717 behavioral rows.
+- The explicit demo uses one left-to-right motor pass with a 250 ms white interval, three practice trials and eight learning trials. These 19 rows have `run_mode=demo` and `synthetic_fixture=true`. This diagnostic pass does not estimate motor transition effects.
+- Lifecycle screens remain raw-only. The experimenter selects the mapping group privately. Never expose registration choices to participants.
+- Browser motor attempts are capped at eight. Check `motor_attempts_exhausted`, `first_response_correct` and `attempt_count` before pooling baseline data. The final key may have followed an earlier error. The first attempt supplies the latency. A displayed mean of 0 ms with no usable correct RT indicates missing data.
 
 ## Data fields
 
-Reduced fields include `phase`, `condition_id`, `mapping_structure`, `stimulus_id`, `correct_key`, `response_key`, `response_rt_s`, `response_correct`, `timed_out`, `first_response_correct`, `attempt_count`, `previous_stimulus_id`, `previous_correct_key`, `feature_change_count`, `graph_path_distance`, `shape`, `color`, and `pattern`.
+Reduced fields include `subject_id`, `run_mode`, `synthetic_fixture`, `schedule_seed`, `is_warmup`, `phase`, `condition_id`, `mapping_structure`, `stimulus_id`, `correct_key`, `response_key`, `response_rt_s`, `response_correct`, `timed_out`, `first_response_correct`, `attempt_count`, `previous_stimulus_id`, `previous_correct_key`, `feature_change_count`, `graph_path_distance`, `shape`, `color`, and `pattern`.
 
 ## Validation
 
